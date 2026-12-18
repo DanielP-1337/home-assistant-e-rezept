@@ -1,4 +1,6 @@
-# Einrichtung unter Android
+# Blueprint unter Android einrichten
+
+Diese Anleitung gilt für die eigenständige Blueprint-Variante aus 0.1.0-alpha. Für die ab 0.2.0-alpha verfügbare [Integration mit grafischer Einrichtung](integration.md) sind weder ein Text-Helfer noch diese Automation nötig.
 
 [Zurück zur Übersicht](../README.md) · [Karte öffnen](../dashboard/karte.yaml) · [Tests](../tests/README.md)
 

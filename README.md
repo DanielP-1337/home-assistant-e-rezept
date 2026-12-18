@@ -1,48 +1,56 @@
+<img src="custom_components/e_rezept/brand/icon.png" width="82" height="82" align="right" alt="Rezeptblatt mit Häkchen">
+
 # E-Rezept für Home Assistant
 
-**v0.1.0-alpha · Android · Deutsch · MIT**
+**v0.2.0-alpha · Android · Deutsch und Englisch · MIT**
 
-Ein neues E-Rezept kommt morgens an, mittags erinnert die App an eine Einnahme. Die Karte zeigt weiter die Rezeptmeldung vom Morgen. Darunter siehst du, wann Home Assistant zuletzt eine Benachrichtigung der E-Rezept-App empfangen hat.
+Ein neues E-Rezept kommt morgens an, mittags erinnert die App an eine Einnahme. Die Karte zeigt weiter den Hinweis vom Morgen. Darunter siehst du, wann Home Assistant zuletzt eine Benachrichtigung der E-Rezept-App empfangen hat und um welche Art von Meldung es sich handelte.
 
-[![Blueprint in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDanielP-1337%2Fhome-assistant-e-rezept%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fe_rezept.yaml)
-
-[Einrichtung](docs/einrichtung.md) · [Karten-YAML](dashboard/karte.yaml) · [Blueprint](blueprints/automation/e_rezept.yaml) · [Tests](tests/README.md)
-
-| Neues Rezept | Spätere Erinnerung |
-| --- | --- |
-| ![Die Meldung Neues E-Rezept erhalten und die Übertragung liegen kurz hintereinander.](docs/neu.jpg) | ![Die Apotheke bearbeitet das Rezept seit 11:10 Uhr. Die spätere Erinnerung aktualisiert nur die Übertragungszeit auf 12:15:03 Uhr.](docs/angenommen.jpg) |
-
-*Beide Screenshots stammen aus der Home-Assistant-Kartenvorschau mit frei erfundenen Meldungen und Zeiten.*
-
-## Was die Karte anzeigt
-
-Die Automation erkennt sechs deutsche Meldungen aus der Android-App **Das E-Rezept** der gematik. Sie kann ein neues, in Bearbeitung befindliches, bereitgestelltes, abgelehntes, gelöschtes oder abgerufenes Rezept anzeigen. Dafür genügt der Android-Sensor [Letzte Benachrichtigung](https://companion.home-assistant.io/docs/core/sensors/#last-notification).
-
-- **Letzte Rezeptmeldung** zeigt die zuletzt erkannte Nachricht und den Zeitpunkt, zu dem Android sie angezeigt hat.
-- **Letzte erfolgreiche Übertragung** zeigt die letzte verarbeitete Benachrichtigung der App in Home Assistant. Sie kann auch eine Einnahmeerinnerung, Rechnung oder Apothekennachricht sein.
-
-Die Anzeige kann veraltet sein. Das Projekt liest weder die Gesundheitskarte noch den E-Rezept-Fachdienst aus. Es zählt keine offenen Rezepte und bestätigt keine Abholbereitschaft oder Einlösung. Bei mehreren Rezepten oder Profilen gilt die letzte erkannte Meldung für das ganze Gerät. Den aktuellen Stand bitte immer in der E-Rezept-App prüfen.
-
-## In vier Schritten zur Karte
-
-1. **Android vorbereiten.** In der gematik-App die gewünschten Push-Nachrichten erlauben. In der Home Assistant Companion App den Sensor **Letzte Benachrichtigung** aktivieren und nur **E-Rezept** auswählen.
-2. **Helfer anlegen.** In Home Assistant einen eigenen Text-Helfer **E-Rezept Speicher** ohne festen Startwert anlegen. Die übliche Maximallänge von 100 Zeichen genügt.
-3. **Automation erstellen.** [Blueprint importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDanielP-1337%2Fhome-assistant-e-rezept%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fe_rezept.yaml), daraus eine Automation erstellen, Benachrichtigungssensor und Text-Helfer auswählen und speichern.
-4. **Karte hinzufügen.** [Karten-YAML](dashboard/karte.yaml) als manuelle Karte einfügen. Bei abweichender Helfer-ID die Zeile mit `set helfer` anpassen.
-
-Der Import-Button lädt nur die Automationsvorlage. Die [ausführliche Anleitung](docs/einrichtung.md) enthält die manuelle Importadresse, den ersten Test und Lösungen für häufige Probleme. [Home Assistant verteilt Blueprints direkt per URL](https://contributors.home-assistant.io/marketplace/guides/blueprints/). HACS und Marketplace sind für dieses Projekt nicht erforderlich.
+[![Home Assistant Tests](https://github.com/DanielP-1337/home-assistant-e-rezept/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DanielP-1337/home-assistant-e-rezept/actions/workflows/checks.yml)
+[Einrichtung und Datenschutz](docs/integration.md) · [Dashboard-Karte](dashboard/integration.yaml) · [Tests](tests/README.md) · [Änderungen](CHANGELOG.md)
 
 > [!IMPORTANT]
-> Die Companion App benötigt Android-Benachrichtigungszugriff. Der Quellsensor kann Text, Kennungen und andere sensible Daten an Home Assistant übertragen. Der zusätzliche Helfer speichert nur einen Statuscode und Zeitstempel. Auch diese können privat sein. Bitte lies vor der Einrichtung die [Datenschutzhinweise](docs/einrichtung.md#datenschutz).
+> Die Integration verarbeitet Android-Benachrichtigungen der gematik-App **Das E-Rezept**. Sie hat keinen Zugriff auf die Gesundheitskarte oder den E-Rezept-Fachdienst. Sie zählt keine offenen Rezepte und bestätigt weder eine Einlösung noch eine Abholbereitschaft. Bitte den aktuellen Stand in der App prüfen.
 
-## Stand der Alpha
+## In vier Schritten zur Integration
 
-Die Übertragung einer echten Einnahmeerinnerung vom Android-Gerät zu Home Assistant wurde mit der ursprünglichen Automation geprüft. Für die Erkennung der Rezeptmeldungen gibt es [synthetische Tests](tests/README.md). Der durchgängige Test mit einem neu ausgestellten E-Rezept steht noch aus. Änderungen an Sprache, Texten, Paketnamen oder Benachrichtigungskanälen können die Erkennung beeinflussen.
+1. **Smartphone vorbereiten.** In der Android Companion App den Sensor **Letzte Benachrichtigung** aktivieren. Nur **E-Rezept** in die App-Liste aufnehmen. Der [Quellsensor](https://companion.home-assistant.io/docs/core/sensors/#last-notification) kann sensible Inhalte an Home Assistant übermitteln. Lies zuerst die [Datenschutzhinweise](docs/integration.md#datenschutz).
+2. **Installieren.** [Benutzerdefiniertes Repository in HACS oder Marketplace öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=DanielP-1337&repository=home-assistant-e-rezept&category=integration) und die Integration installieren. Dies ist eine Vorabversion. Wenn sie nicht angeboten wird, findest du in der [Anleitung](docs/integration.md) auch den manuellen Weg.
+3. **Gerät hinzufügen.** Nach der Installation unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **E-Rezept** suchen. Benachrichtigungssensor und Namen auswählen. Für weitere Smartphones den Schritt mit einem anderen Namen wiederholen.
+4. **Dashboard einrichten.** Entitäten direkt verwenden oder [integration.yaml](dashboard/integration.yaml) als manuelle Karte einfügen. Die Karte ist optional. Der Marketplace aktualisiert die Integration. Eine kopierte Karte musst du bei Änderungen separat aktualisieren.
 
-Unabhängiges Community-Projekt. Die Lösung benötigt keine Zugangsdaten der Krankenkasse in Home Assistant. Sie ist für die deutsche gematik-App auf Android ausgelegt. iOS und andere Apps werden in dieser Version nicht unterstützt.
+Für die Integration brauchst du weder eine eigene Automation noch einen Text-Helfer. Die Einrichtung erfolgt über die Oberfläche. Erforderlich sind Home Assistant ab 2025.1.4 und die deutsche E-Rezept-App auf Android. Die Oberfläche unterstützt Deutsch und Englisch, die Erkennung ist auf deutschsprachige Benachrichtigungen ausgelegt.
+
+## Fünf Entitäten pro Smartphone
+
+Beispiel für den Namen **E-Rezept** mit den von Home Assistant vorgeschlagenen Entitäts-IDs.
+
+| Entität | Was sie anzeigt |
+| --- | --- |
+| `sensor.e_rezept_status` | Letzte erkannte Rezeptmeldung, etwa „Apotheke bearbeitet das Rezept“ |
+| `sensor.e_rezept_letzte_meldung` | Zeitpunkt der letzten erkannten Rezeptmeldung auf Android |
+| `sensor.e_rezept_letzte_uebertragung` | Empfangszeit der jüngsten verarbeiteten App-Meldung in Home Assistant |
+| `sensor.e_rezept_meldungstyp` | Rezept, Erinnerung, Apothekennachricht, Rechnung oder sonstige Meldung |
+| `binary_sensor.e_rezept_sensor_verfuegbar` | Ob der Quellsensor in HA gerade einen nutzbaren Zustand hat |
+
+Die Integration unterscheidet neue, in Bearbeitung befindliche, bereitgestellte, abgelehnte, gelöschte und abgerufene Rezepte. Andere Benachrichtigungen derselben App aktualisieren nur die Übertragungszeit und den Meldungstyp. Die letzte erkannte Rezeptmeldung bleibt über Neustarts hinweg erhalten. Die Speicherung erfolgt lokal pro Smartphone. Mehrere Profile in derselben App sind nicht getrennt.
+
+## Bestehenden Blueprint weiterverwenden
+
+Die [Blueprint-Anleitung](docs/einrichtung.md), [Automation](blueprints/automation/e_rezept.yaml) und [bisherige Karte](dashboard/karte.yaml) bleiben verfügbar. Der [optionale Wechsel zur Integration](docs/integration.md#vom-blueprint-wechseln) verändert den alten Helfer nicht. Es gibt keine automatische Übernahme seines Verlaufs.
+
+| Neue Verordnung | Spätere Erinnerung |
+| --- | --- |
+| ![Fiktive Meldung eines neuen E-Rezepts](docs/neu.jpg) | ![Die Meldung der Apotheke bleibt nach einer späteren Erinnerung erhalten](docs/angenommen.jpg) |
+
+*Fiktive Beispiele aus der Kartenvorschau der Blueprint-Version. Die neue Integrationskarte zeigt zusätzlich den Meldungstyp.*
+
+## Teststand
+
+Die [Docker-Tests](tests/README.md) prüfen die Einrichtung, zwei Geräte, Meldungserkennung, Kartenausgabe und Wiederherstellung mit synthetischen Daten. Bei der ursprünglichen Automation wurde auch die Übertragung einer echten Einnahmeerinnerung geprüft. Ein durchgängiger Test mit einem neu ausgestellten Rezept steht noch aus. Bitte keine persönlichen Gesundheitsdaten in Issues veröffentlichen.
 
 ## English summary
 
-This Home Assistant automation blueprint and dashboard card show the latest recognized German e-prescription notification from gematik’s Android app. Medication reminders update the last receipt time while preserving the previous prescription message. The project reads Android notifications only. It cannot list active prescriptions. Treat the source sensor and its history as sensitive.
+An independent Home Assistant custom integration for German notifications from gematik’s Android app. Set it up once per phone using the Companion App’s Last notification sensor. Five entities expose the last recognized prescription message, two timestamps, the latest notification type and source availability. Medication reminders preserve the previous prescription message. The integration stores only fixed codes and timestamps. The source sensor can contain sensitive data. This project cannot retrieve prescriptions or verify their current validity.
 
-[MIT-Lizenz](LICENSE) · [Versionshinweise](CHANGELOG.md)
+[MIT-Lizenz](LICENSE) · Unabhängiges Community-Projekt.
