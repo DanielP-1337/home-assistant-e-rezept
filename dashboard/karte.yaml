@@ -1,0 +1,48 @@
+# Dashboard bearbeiten → Karte hinzufügen → Manuell
+# Bei abweichender Helfer-ID nur die Zeile „set helfer“ anpassen.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Letzte Rezeptmeldung
+    content: |-
+      {%- set helfer = 'input_text.e_rezept_speicher' -%}
+      {%- set wert = states(helfer) -%}
+      {%- set daten = wert.split('|') -%}
+      {%- set vorhanden = daten | length == 4 -%}
+      {%- set empfang = daten[1] | int(0) if vorhanden else 0 -%}
+      {%- set code = daten[2] if vorhanden else 'leer' -%}
+      {%- set rezeptzeit = daten[3] | int(0) if vorhanden else 0 -%}
+      {%- set texte = {
+        'neu': ['file-plus-outline', 'Neues E-Rezept erhalten'],
+        'angenommen': ['progress-clock', 'Apotheke bearbeitet das Rezept'],
+        'bereit': ['file-document-outline', 'E-Rezept bereitgestellt'],
+        'abgelehnt': ['alert-circle-outline', 'Apotheke hat das Rezept abgelehnt'],
+        'geloescht': ['file-remove-outline', 'E-Rezept gelöscht'],
+        'abgerufen': ['file-search-outline', 'E-Rezept wurde abgerufen']
+      } -%}
+      {%- if wert == 'unavailable' or states[helfer] is none or states[helfer] is undefined -%}
+      <ha-icon icon="mdi:alert-circle-outline"></ha-icon> **Speicher nicht verfügbar.** Bitte die ID des Text-Helfers prüfen.
+      {%- elif code in texte and rezeptzeit > 0 -%}
+      <ha-icon icon="mdi:{{ texte[code][0] }}"></ha-icon> **{{ texte[code][1] }}**
+
+      {{ (rezeptzeit / 1000) | timestamp_custom('%d.%m.%Y · %H:%M Uhr', true, 'Zeit unbekannt') }}
+
+      *Welche Rezepte du einlösen kannst, siehst du in der App.*
+      {%- else -%}
+      <ha-icon icon="mdi:file-clock-outline"></ha-icon> Noch keine Rezeptmeldung gespeichert.
+      {%- endif %}
+
+      ---
+
+      <ha-icon icon="mdi:cellphone-check"></ha-icon> **Letzte erfolgreiche Übertragung**
+
+      {{ empfang | timestamp_custom('%d.%m.%Y · %H:%M:%S Uhr', true, 'Zeit unbekannt') if empfang > 0 else 'Noch kein Empfang' }}
+
+      *Auch Einnahmeerinnerungen aktualisieren diese Zeit.*
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - type: weblink
+        name: E-Rezept-App auf Android öffnen
+        icon: mdi:open-in-app
+        url: "app://de.gematik.ti.erp.app"

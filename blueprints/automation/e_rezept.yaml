@@ -1,0 +1,99 @@
+blueprint:
+  name: E-Rezept · Letzte Rezeptmeldung speichern
+  domain: automation
+  author: DanielP-1337
+  homeassistant:
+    min_version: "2025.1.0"
+  description: |-
+    Zeigt Meldungen der deutschen E-Rezept-App auf Android über die passende Dashboard-Karte.
+    Pro Smartphone einen eigenen Text-Helfer mit mindestens 64 Zeichen verwenden.
+    Nur die E-Rezept-App in der App-Liste des Sensors zulassen.
+
+    Eine Einnahmeerinnerung aktualisiert nur die letzte Übertragung.
+    Der Helfer speichert einen Statuscode und Zeitstempel. Der Quellsensor kann
+    sensible Inhalte enthalten. Einlösbare Rezepte bitte in der App prüfen.
+
+    [Anleitung und Karte](https://github.com/DanielP-1337/home-assistant-e-rezept)
+  input:
+    nachricht:
+      name: Letzte Benachrichtigung
+      description: Android-Sensor „Last notification“ aus der Home Assistant Companion App.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: mobile_app
+    ziel:
+      name: E-Rezept-Speicher
+      description: Eigener Text-Helfer ohne festen Startwert, z. B. „E-Rezept Speicher“.
+      selector:
+        entity:
+          filter:
+            - domain: input_text
+
+# Ohne from/to lösen auch neue Zeitstempel bei gleichem Meldungstext aus.
+triggers:
+  - trigger: state
+    entity_id: !input nachricht
+
+mode: queued
+max: 10
+trace:
+  stored_traces: 0
+
+actions:
+  - variables:
+      quelle: !input nachricht
+      speicher: !input ziel
+  # Erst innerhalb der Warteschlange lesen, damit jede Meldung den letzten Schreibvorgang sieht.
+  - variables:
+      eintrag: |-
+        {%- set s = trigger.to_state if trigger is defined and trigger.to_state is defined else states[quelle] -%}
+        {%- set vorher = states(speicher) -%}
+        {%- set alt = vorher.split('|') -%}
+        {%- set ok = s is defined and s is not none and s.state not in ['unknown', 'unavailable']
+              and s.attributes.get('package') == 'de.gematik.ti.erp.app' -%}
+        {%- set post = s.attributes.get('post_time') | int(0) if ok else 0 -%}
+        {%- set post = post * 1000 if 1000000000 <= post < 10000000000 else post -%}
+        {%- set empfang = as_timestamp(s.last_updated, 0) | int(0) if ok else 0 -%}
+        {%- set zuletzt = alt[0] | int(0) if alt | length == 4 else 0 -%}
+        {%- if vorher != 'unavailable' and empfang > 0 and post > zuletzt
+              and 1000000000000 <= post <= (empfang + 86400) * 1000 -%}
+          {%- set a = s.attributes -%}
+          {%- set kanal = a.get('channel_id') -%}
+          {%- set titel = (a.get('android.title') or '') | lower | trim | replace('‑', '-') -%}
+          {%- set text = (a.get('android.text') or s.state) | lower | trim | replace('‑', '-') -%}
+          {%- set code = 'leer' -%}
+          {%- if not kanal or kanal == 'fcm_push_channel' -%}
+            {%- if titel == 'neues e-rezept' or text == 'sie haben ein neues e-rezept erhalten.' -%}
+              {%- set code = 'neu' -%}
+            {%- elif titel == 'die apotheke bearbeitet ihr e-rezept' or text == 'die apotheke hat ihr e-rezept angenommen und bearbeitet es.' -%}
+              {%- set code = 'angenommen' -%}
+            {%- elif titel == 'e-rezept bereitgestellt' or text == 'ihr e-rezept wurde von der apotheke bereitgestellt.' -%}
+              {%- set code = 'bereit' -%}
+            {%- elif titel == 'e-rezept von der apotheke abgelehnt' or text == 'die apotheke hat ihr e-rezept abgelehnt.' -%}
+              {%- set code = 'abgelehnt' -%}
+            {%- elif titel == 'e-rezept gelöscht' or text == 'ein e-rezept wurde gelöscht.' -%}
+              {%- set code = 'geloescht' -%}
+            {%- elif titel == 'ihr e-rezept wurde abgerufen' or text == 'ihr e-rezept wurde abgerufen.' -%}
+              {%- set code = 'abgerufen' -%}
+            {%- endif -%}
+          {%- endif -%}
+          {%- set zeit = post if code != 'leer' else 0 -%}
+          {%- if code == 'leer' and alt | length == 4
+                and alt[2] in ['neu', 'angenommen', 'bereit', 'abgelehnt', 'geloescht', 'abgerufen']
+                and 0 < (alt[3] | int(0)) <= zuletzt -%}
+            {%- set code = alt[2] -%}
+            {%- set zeit = alt[3] | int(0) -%}
+          {%- endif -%}
+          {{- post ~ '|' ~ empfang ~ '|' ~ code ~ '|' ~ zeit -}}
+        {%- else -%}
+          {{- 'skip' -}}
+        {%- endif -%}
+  - condition: template
+    value_template: "{{ eintrag != 'skip' and eintrag.split('|') | length == 4 }}"
+  - action: input_text.set_value
+    target:
+      entity_id: !input ziel
+    data:
+      value: "{{ eintrag }}"
