@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up E-Rezept",
+        "description": "Choose the Android Companion App's Last notification sensor. It can transmit sensitive data to Home Assistant. On the phone, allow only the E-Rezept app for this sensor. Use a distinct name for each phone.",
+        "data": {
+          "source": "Notification sensor",
+          "name": "Name"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Select an enabled Last notification sensor from the Companion App.",
+      "invalid_name": "Enter a name with 1 to 60 characters."
+    },
+    "abort": {
+      "already_configured": "This sensor is already configured.",
+      "no_source": "No enabled Last notification sensor was found. Enable it in the Android Companion App and in Home Assistant. Select E-Rezept on the phone and wait for the first notification."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Prescription status",
+        "state": {
+          "leer": "No prescription notification yet",
+          "neu": "New e-prescription received",
+          "angenommen": "Pharmacy processing prescription",
+          "bereit": "E-prescription provided",
+          "abgelehnt": "Prescription rejected by pharmacy",
+          "geloescht": "E-prescription deleted",
+          "abgerufen": "E-prescription accessed"
+        }
+      },
+      "letzte_meldung": {
+        "name": "Last prescription notification"
+      },
+      "letzte_uebertragung": {
+        "name": "Last successful transfer"
+      },
+      "meldungstyp": {
+        "name": "Last notification type",
+        "state": {
+          "keine": "No notification yet",
+          "rezept": "Prescription notification",
+          "erinnerung": "Medication reminder",
+          "apotheke": "Pharmacy message",
+          "rechnung": "Invoice",
+          "sonstige": "Other notification"
+        }
+      }
+    },
+    "binary_sensor": {
+      "sensor_verfuegbar": {
+        "name": "Notification sensor available"
+      }
+    }
+  }
+}

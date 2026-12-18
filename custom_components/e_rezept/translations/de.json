@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "E-Rezept einrichten",
+        "description": "Wähle den Sensor „Letzte Benachrichtigung“ der Android Companion App. Er kann sensible Daten an Home Assistant übertragen. Lasse auf dem Smartphone nur die App E-Rezept für diesen Sensor zu. Verwende pro Smartphone einen eigenen Namen.",
+        "data": {
+          "source": "Benachrichtigungssensor",
+          "name": "Name"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Wähle einen aktiven Sensor „Letzte Benachrichtigung“ der Companion App.",
+      "invalid_name": "Gib einen Namen mit 1 bis 60 Zeichen ein."
+    },
+    "abort": {
+      "already_configured": "Dieser Sensor ist bereits eingerichtet.",
+      "no_source": "Kein aktiver Sensor „Letzte Benachrichtigung“ gefunden. Aktiviere ihn in der Android Companion App und in Home Assistant. Wähle auf dem Smartphone E-Rezept aus und warte auf die erste Meldung."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Rezeptstatus",
+        "state": {
+          "leer": "Noch keine Rezeptmeldung",
+          "neu": "Neues E-Rezept erhalten",
+          "angenommen": "Apotheke bearbeitet das Rezept",
+          "bereit": "E-Rezept bereitgestellt",
+          "abgelehnt": "Apotheke hat das Rezept abgelehnt",
+          "geloescht": "E-Rezept gelöscht",
+          "abgerufen": "E-Rezept wurde abgerufen"
+        }
+      },
+      "letzte_meldung": {
+        "name": "Letzte Rezeptmeldung"
+      },
+      "letzte_uebertragung": {
+        "name": "Letzte erfolgreiche Übertragung"
+      },
+      "meldungstyp": {
+        "name": "Letzter Meldungstyp",
+        "state": {
+          "keine": "Noch keine Meldung",
+          "rezept": "Rezeptmeldung",
+          "erinnerung": "Einnahmeerinnerung",
+          "apotheke": "Apothekennachricht",
+          "rechnung": "Rechnung",
+          "sonstige": "Sonstige Meldung"
+        }
+      }
+    },
+    "binary_sensor": {
+      "sensor_verfuegbar": {
+        "name": "Benachrichtigungssensor verfügbar"
+      }
+    }
+  }
+}
