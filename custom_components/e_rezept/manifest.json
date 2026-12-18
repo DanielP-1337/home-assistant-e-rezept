@@ -2,6 +2,7 @@
   "domain": "e_rezept",
   "name": "E-Rezept",
   "after_dependencies": ["mobile_app"],
+  "categories": ["health_wellbeing"],
   "codeowners": ["@DanielP-1337"],
   "config_flow": true,
   "documentation": "https://github.com/DanielP-1337/home-assistant-e-rezept",

@@ -13,6 +13,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from examples_erp import CASES
+
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = "e_rezept"
 PACKAGE = "de.gematik.ti.erp.app"
@@ -26,8 +28,12 @@ async def run(folder, step):
     from homeassistant import bootstrap, config_entries, const, loader
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers.template import Template
+    from homeassistant.util.yaml import load_yaml_dict
 
     print(f"HA {const.__version__} / {step}", flush=True)
+    cards = load_yaml_dict(ROOT / "dashboard/integration.yaml")["cards"]
+    assert cards[1]["entities"][0]["url"] == "app://" + PACKAGE
     hass = HomeAssistant(str(folder))
     hass.config.skip_pip = True
     loader.async_setup(hass)
@@ -38,6 +44,7 @@ async def run(folder, step):
     registry = er.async_get(hass)
     entries = hass.config_entries
     await hass.async_start()
+    card = Template(cards[0]["content"], hass)
 
     async def idle():
         await hass.async_block_till_done()
@@ -83,10 +90,17 @@ async def run(folder, step):
     kind = "sensor.e_rezept_meldungstyp"
     availability = "binary_sensor.e_rezept_sensor_verfuegbar"
     if step == "create":
+        assert "Rezeptstatus nicht verfügbar" in card.async_render()
+        assert "Noch kein Empfang" in card.async_render()
         source("wrong", "battery_level")
         result = await entries.flow.async_init(DOMAIN, context={"source": "user"})
         assert result.get("reason") == "no_source", result
         phone, tablet = source("phone"), source("tablet")
+        # Inspect the actual flow instead of relying on the registry filter in isolation.
+        preview = await entries.flow.async_init(DOMAIN, context={"source": "user"})
+        fields = {str(k): v for k, v in preview["data_schema"].schema.items()}
+        assert set(fields["source"].config["include_entities"]) == {phone, tablet}
+        entries.flow.async_abort(preview["flow_id"])
         await send(phone, 0, "Neues E-Rezept")
         result = await add(phone)
         assert result["type"] == "create_entry", result
@@ -96,6 +110,8 @@ async def run(folder, step):
         assert state(status) == "neu"
         assert state(availability) == "on"
         assert stamp("letzte_meldung") == BASE
+        assert "Neues E-Rezept erhalten" in card.async_render()
+        assert stamp("letzte_uebertragung") == BASE + 2000
         first = state("sensor.e_rezept_letzte_uebertragung")
         assert (await add(phone)).get("reason") == "already_configured"
         second = (await add(tablet, "Tablet"))["result"]
@@ -103,8 +119,44 @@ async def run(folder, step):
         assert state("sensor.tablet_status") == "leer"
         await send(tablet, 50, "E-Rezept gelöscht")
         assert state("sensor.tablet_status") == "geloescht" and state(status) == "neu"
+        tablet_card = Template(
+            cards[0]["content"].replace("set basis = 'e_rezept'", "set basis = 'tablet'"),
+            hass,
+        )
+        for index, (code, title, body, label) in enumerate(CASES):
+            for offset, field in enumerate(("android.title", "android.text", "state")):
+                # Reset to a different known status to detect a missed transition.
+                other = "Neues E-Rezept" if code != "neu" else "E-Rezept gelöscht"
+                now = 10000 + index * 10000 + offset * 2000
+                await send(tablet, now, other)
+                assert state("sensor.tablet_status") != code
+                attrs = {"post_time": BASE + now + 1000, "package": PACKAGE}
+                if field != "state":
+                    attrs[field] = title if field == "android.title" else body
+                    attrs["channel_id"] = PUSH
+                hass.states.async_set(
+                    tablet, body if field == "state" else FAKE, attrs,
+                    timestamp=(BASE + now + 3000) / 1000,
+                )
+                await idle()
+                assert state("sensor.tablet_status") == code, (field, code)
+                assert label in tablet_card.async_render(), (field, label)
+        for index, (title, expected) in enumerate((
+            ("Neue Nachricht von der Apotheke", "apotheke"),
+            ("Neue Apothekenrechnung", "rechnung"),
+            ("Unbekannt", "sonstige"),
+        )):
+            await send(tablet, 80000 + index, title)
+            assert state("sensor.tablet_meldungstyp") == expected
+            assert state("sensor.tablet_status") == "abgerufen"
+        assert state(status) == "neu"
+        print("OK all six messages by title, text and fallback, both cards, neutral posts")
         await send(phone, 1000, "Einnahmeerinnerung", REMINDER)
         assert state(status) == "neu" and state(kind) == "erinnerung"
+        rendered = card.async_render()
+        assert "Neues E-Rezept erhalten" in rendered and "Einnahmeerinnerung" in rendered
+        assert "Noch kein Empfang" not in rendered and "Zeit unbekannt" not in rendered
+        assert FAKE not in rendered
         assert stamp("letzte_meldung") == BASE
         assert state("sensor.e_rezept_letzte_uebertragung") != first
         saved = state("sensor.e_rezept_letzte_uebertragung")
@@ -112,9 +164,18 @@ async def run(folder, step):
             await send(phone, offset, "E-Rezept gelöscht", app=package)
             assert state(status) == "neu"
             assert state("sensor.e_rezept_letzte_uebertragung") == saved
+        for invalid in (None, "bad", 0, False, -42, BASE + 90000000):
+            hass.states.async_set(
+                phone, FAKE,
+                {"post_time": invalid, "package": PACKAGE, "android.title": "E-Rezept gelöscht"},
+                timestamp=(BASE + 4000) / 1000,
+            )
+            await idle()
+            assert state(status) == "neu" and state("sensor.e_rezept_letzte_uebertragung") == saved
         hass.states.async_set(phone, "unavailable")
         await idle()
         assert state(availability) == "off" and state(status) == "neu"
+        assert "Benachrichtigungssensor zurzeit nicht verfügbar" in card.async_render()
         renamed = "sensor.renamed"
         registry.async_update_entity(phone, new_entity_id=renamed)
         await idle()
@@ -146,6 +207,8 @@ async def run(folder, step):
         await send("sensor.renamed", 5000, "Die Apotheke bearbeitet Ihr E-Rezept")
         assert state(status) == "angenommen" and state(availability) == "on"
         assert stamp("letzte_meldung") == BASE + 5000
+        assert "Apotheke bearbeitet das Rezept" in card.async_render()
+        assert "zurzeit nicht verfügbar" not in card.async_render()
         print("OK fresh process, restored record, duplicate rejection and next message")
     await hass.async_stop(force=True)
 

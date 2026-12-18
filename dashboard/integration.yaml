@@ -1,0 +1,57 @@
+# Dashboard bearbeiten → Karte hinzufügen → Manuell
+# Vergleiche die Entitäts-IDs mit deinem Gerät. Bei abweichendem Namen
+# genügt meistens die Änderung der Zeile mit „set basis“.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: Letzte Rezeptmeldung
+    content: |-
+      {%- set basis = 'e_rezept' -%}
+      {%- set status = states('sensor.' ~ basis ~ '_status') -%}
+      {%- set zeit = states('sensor.' ~ basis ~ '_letzte_meldung') -%}
+      {%- set empfang = states('sensor.' ~ basis ~ '_letzte_uebertragung') -%}
+      {%- set typ = states('sensor.' ~ basis ~ '_meldungstyp') -%}
+      {%- set bereit = states('binary_sensor.' ~ basis ~ '_sensor_verfuegbar') -%}
+      {%- set texte = {
+        'neu': ['file-plus-outline', 'Neues E-Rezept erhalten'],
+        'angenommen': ['progress-clock', 'Apotheke bearbeitet das Rezept'],
+        'bereit': ['file-document-outline', 'E-Rezept bereitgestellt'],
+        'abgelehnt': ['alert-circle-outline', 'Apotheke hat das Rezept abgelehnt'],
+        'geloescht': ['file-remove-outline', 'E-Rezept gelöscht'],
+        'abgerufen': ['file-search-outline', 'E-Rezept wurde abgerufen']
+      } -%}
+      {%- set arten = {
+        'rezept': 'Rezeptmeldung', 'erinnerung': 'Einnahmeerinnerung',
+        'apotheke': 'Apothekennachricht', 'rechnung': 'Rechnung',
+        'sonstige': 'Sonstige Meldung'
+      } -%}
+      {%- if status in texte -%}
+      <ha-icon icon="mdi:{{ texte[status][0] }}"></ha-icon> **{{ texte[status][1] }}**
+
+      {{ as_timestamp(zeit, none) | timestamp_custom('%d.%m.%Y · %H:%M Uhr', true, 'Zeit unbekannt') }}
+
+      *Welche Rezepte du einlösen kannst, siehst du in der App.*
+      {%- elif status == 'leer' -%}
+      <ha-icon icon="mdi:file-clock-outline"></ha-icon> Noch keine Rezeptmeldung gespeichert.
+      {%- else -%}
+      **Rezeptstatus nicht verfügbar.** Bitte Integration und Entitäts-IDs prüfen.
+      {%- endif %}
+
+      ---
+
+      <ha-icon icon="mdi:cellphone-check"></ha-icon> **Letzte erfolgreiche Übertragung**
+
+      {{ as_timestamp(empfang, none) | timestamp_custom('%d.%m.%Y · %H:%M:%S Uhr', true, 'Noch kein Empfang') }}
+
+      {{ arten.get(typ, '') }}
+      {% if bereit != 'on' %}
+
+      *Benachrichtigungssensor zurzeit nicht verfügbar.*
+      {% endif %}
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - type: weblink
+        name: E-Rezept-App auf Android öffnen
+        icon: mdi:open-in-app
+        url: "app://de.gematik.ti.erp.app"

@@ -10,26 +10,14 @@ import yaml
 from jinja2 import StrictUndefined
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
+from examples_erp import CASES
+
 ROOT = Path(__file__).resolve().parents[1]
 PHONE = "sensor.test_last_notification"
 TARGET = "input_text.e_rezept_speicher"
 PACKAGE = "de.gematik.ti.erp.app"
 REMINDER = "MedicationPlanNotificationChannel"
 T0 = int(datetime(2025, 6, 12, 7, 42, tzinfo=timezone.utc).timestamp())
-CASES = (
-    ("neu", "Neues E-Rezept", "Sie haben ein neues E-Rezept erhalten.",
-     "Neues E-Rezept erhalten"),
-    ("angenommen", "Die Apotheke bearbeitet Ihr E-Rezept",
-     "Die Apotheke hat Ihr E-Rezept angenommen und bearbeitet es.",
-     "Apotheke bearbeitet das Rezept"),
-    ("bereit", "E-Rezept bereitgestellt",
-     "Ihr E-Rezept wurde von der Apotheke bereitgestellt.", "E-Rezept bereitgestellt"),
-    ("abgelehnt", "E-Rezept von der Apotheke abgelehnt",
-     "Die Apotheke hat Ihr E-Rezept abgelehnt.", "Apotheke hat das Rezept abgelehnt"),
-    ("geloescht", "E-Rezept gelöscht", "Ein E-Rezept wurde gelöscht.", "E-Rezept gelöscht"),
-    ("abgerufen", "Ihr E-Rezept wurde abgerufen",
-     "Ihr E-Rezept wurde abgerufen.", "E-Rezept wurde abgerufen"),
-)
 
 
 class Loader(yaml.SafeLoader):
